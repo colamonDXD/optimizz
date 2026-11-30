@@ -2,7 +2,7 @@
 
 **Agnes AI proposes, red-teams and repairs a faster numerical operator. Plain code checks it on hidden tests. A human approves it with evidence.**
 
-**Team Obsidian**: Prateek TH (leader), Sanketh H S, Shreyas Chavan, Puneet · BMS College of Engineering, Bengaluru
+**Team Obsidian**: Prateek TH (leader), Sanketh H S, Shreyas Chavan, Puneet · BMS College of Engineering, Bengaluru<br>
 **CODE RED'26**, Track 3 (Agnes AI), Idea 02: Operator Optimization
 
 > ### Judges: start here
