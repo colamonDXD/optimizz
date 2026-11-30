@@ -1,0 +1,181 @@
+{
+  "id": "18a63517",
+  "op": "layer_norm",
+  "parent": null,
+  "status": "awaiting_review",
+  "attempts": [
+    {
+      "n": 1,
+      "code": "import numpy as np\ndef f(x):\n    mu = x.mean(axis=1, keepdims=True)\n    var = ((x - mu) ** 2).mean(axis=1, keepdims=True)\n    out = (x - mu) / np.sqrt(var + 1e-5)\n    return out\n",
+      "source": "agnes (generated)",
+      "red_team": [
+        {
+          "kind": "single_row",
+          "why": "Candidate fails to handle 1-D arrays correctly, while original uses x.shape[0]."
+        },
+        {
+          "kind": "single_col",
+          "why": "Candidate fails on 2-D arrays with a single column, causing zero variance division issues."
+        },
+        {
+          "kind": "nan_row",
+          "why": "Candidate propagates NaN in mean/var calculation, breaking the output."
+        },
+        {
+          "kind": "inf_row",
+          "why": "Candidate produces NaN or Inf when variance calculation encounters infinity."
+        },
+        {
+          "kind": "wide",
+          "why": "Candidate performs poorly on very wide arrays due to memory and performance."
+        },
+        {
+          "kind": "tall",
+          "why": "Candidate performs poorly on very tall arrays due to memory and performance."
+        }
+      ],
+      "gate": {
+        "passed": true,
+        "results": [
+          {
+            "name": "visible_64x128",
+            "group": "visible",
+            "status": "pass",
+            "detail": ""
+          },
+          {
+            "name": "visible_128x256",
+            "group": "visible",
+            "status": "pass",
+            "detail": ""
+          },
+          {
+            "name": "hidden_41x129",
+            "group": "hidden",
+            "status": "pass",
+            "detail": ""
+          },
+          {
+            "name": "hidden_1x512",
+            "group": "hidden",
+            "status": "pass",
+            "detail": ""
+          },
+          {
+            "name": "hidden_400x9",
+            "group": "hidden",
+            "status": "pass",
+            "detail": ""
+          },
+          {
+            "name": "attack_single_row",
+            "group": "attack",
+            "status": "pass",
+            "detail": ""
+          },
+          {
+            "name": "attack_single_col",
+            "group": "attack",
+            "status": "pass",
+            "detail": ""
+          },
+          {
+            "name": "attack_nan_row",
+            "group": "attack",
+            "status": "pass",
+            "detail": ""
+          },
+          {
+            "name": "attack_inf_row",
+            "group": "attack",
+            "status": "pass",
+            "detail": ""
+          },
+          {
+            "name": "attack_wide",
+            "group": "attack",
+            "status": "pass",
+            "detail": ""
+          },
+          {
+            "name": "attack_tall",
+            "group": "attack",
+            "status": "pass",
+            "detail": ""
+          }
+        ],
+        "summary": "all checks passed",
+        "counts": {
+          "visible": [
+            2,
+            2
+          ],
+          "hidden": [
+            3,
+            3
+          ],
+          "attack": [
+            6,
+            6
+          ]
+        }
+      }
+    }
+  ],
+  "message": "Passed the gate. Waiting for your decision.",
+  "provider": "agnes",
+  "model": "agnes-3.0-flash",
+  "provenance": {
+    "provider": "agnes",
+    "model": "agnes-3.0-flash",
+    "source": "built-in operator"
+  },
+  "original_code": "\nimport numpy as np\ndef f(x):\n    out = np.zeros_like(x)\n    for i in range(x.shape[0]):\n        row = x[i]\n        mu = row.mean()\n        var = ((row - mu) ** 2).mean()\n        out[i] = (row - mu) / np.sqrt(var + 1e-5)\n    return out\n",
+  "single_shot": {
+    "screen": null,
+    "gate_passed": true,
+    "gate_summary": "all checks passed",
+    "visible_only_pass": true,
+    "code": "import numpy as np\n\ndef f(x):\n    mu = np.mean(x, axis=1, keepdims=True)\n    var = np.mean((x - mu) ** 2, axis=1, keepdims=True)\n    out = (x - mu) / np.sqrt(var + 1e-5)\n    return out\n"
+  },
+  "evidence": {
+    "shape": [
+      128,
+      256
+    ],
+    "original": {
+      "median_s": 0.002265299997816328,
+      "peak_bytes": 264876
+    },
+    "control": {
+      "median_s": 0.002326800000446383,
+      "peak_bytes": 264876
+    },
+    "candidate": {
+      "median_s": 7.819999882485718e-05,
+      "peak_bytes": 429232
+    },
+    "control_ratio": 0.9735688487973798,
+    "control_ok": true,
+    "speedup": 28.968031097927135,
+    "speedup_beyond_noise": true,
+    "memory_ratio": 1.6205016687053564,
+    "memory_ok": false,
+    "single_shot": {
+      "median_s": 8.439999874099158e-05,
+      "peak_bytes": 429232,
+      "speedup": 26.84004776786936
+    }
+  },
+  "candidate_code": "import numpy as np\ndef f(x):\n    mu = x.mean(axis=1, keepdims=True)\n    var = ((x - mu) ** 2).mean(axis=1, keepdims=True)\n    out = (x - mu) / np.sqrt(var + 1e-5)\n    return out\n",
+  "metrics": {
+    "calls": 3,
+    "retries": 0,
+    "api_failures": 0,
+    "tokens_in": 849,
+    "tokens_out": 464,
+    "cost_usd_est": 0.00011,
+    "wall_s": 11.4
+  },
+  "api_events": []
+}

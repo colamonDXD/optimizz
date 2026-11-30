@@ -21,28 +21,25 @@ from optune.operators import OPERATORS  # noqa: E402
 
 if config.is_dev() and not args.mock:
     print("WARNING:", config.dev_warning())
-rows = []
-for op in OPERATORS:
-    for rep in range(args.repeats):
-        client = AgnesClient(transport=MockTransport(), api_key="mock") if args.mock else AgnesClient()
-        r = pipeline.run(op, client=client)
-        e, m = r.get("evidence", {}), r["metrics"]
-        ss = e.get("single_shot", {}).get("speedup") if e else None
-        cnt = (r["attempts"][-1]["gate"].get("counts") or {}) if r["attempts"] else {}
-        fmt = lambda c: f"{c[0]}/{c[1]}" if c else ""
-        rows.append({
-            "provider": r.get("provider", "agnes"), "model": r.get("model", ""),
-            "operator": op, "repeat": rep + 1, "status": r["status"], "attempts": len(r["attempts"]),
-            "gate_pass": bool(r["attempts"] and r["attempts"][-1]["gate"]["passed"]),
-            "visible": fmt(cnt.get("visible")), "hidden": fmt(cnt.get("hidden")), "red_team": fmt(cnt.get("attack")),
-            "single_shot_gate_pass": r.get("single_shot", {}).get("gate_passed"),
-            "speedup_optune": round(e["speedup"], 2) if e else "", "speedup_single_shot": round(ss, 2) if ss else "",
-            "speedup_domain_tool": round(e["domain_tool"]["speedup"], 2) if e and e.get("domain_tool") else "",
-            "control_ratio": round(e["control_ratio"], 2) if e else "", "memory_ratio": round(e["memory_ratio"], 2) if e else "",
-            "api_calls": m["calls"], "retries": m["retries"], "api_failures": m["api_failures"],
-            "tokens_in": m["tokens_in"], "tokens_out": m["tokens_out"],
-            "cost_usd": m["cost_usd_est"], "wall_s": m["wall_s"], "run_id": r["id"],
-            "message": r.get("message", "")[:160]})
+def row_of(r, op, rep):
+    e, m = r.get("evidence", {}), r["metrics"]
+    ss = e.get("single_shot", {}).get("speedup") if e else None
+    cnt = (r["attempts"][-1]["gate"].get("counts") or {}) if r["attempts"] else {}
+    fmt = lambda c: f"{c[0]}/{c[1]}" if c else ""
+    return {
+        "provider": r.get("provider", "agnes"), "model": r.get("model", ""),
+        "operator": op, "repeat": rep + 1, "status": r["status"], "attempts": len(r["attempts"]),
+        "gate_pass": bool(r["attempts"] and r["attempts"][-1]["gate"]["passed"]),
+        "visible": fmt(cnt.get("visible")), "hidden": fmt(cnt.get("hidden")), "red_team": fmt(cnt.get("attack")),
+        "single_shot_gate_pass": r.get("single_shot", {}).get("gate_passed"),
+        "speedup_optune": round(e["speedup"], 2) if e else "", "speedup_single_shot": round(ss, 2) if ss else "",
+        "speedup_domain_tool": round(e["domain_tool"]["speedup"], 2) if e and e.get("domain_tool") else "",
+        "control_ratio": round(e["control_ratio"], 2) if e else "", "memory_ratio": round(e["memory_ratio"], 2) if e else "",
+        "api_calls": m["calls"], "retries": m["retries"], "api_failures": m["api_failures"],
+        "tokens_in": m["tokens_in"], "tokens_out": m["tokens_out"],
+        "cost_usd": m["cost_usd_est"], "wall_s": m["wall_s"], "run_id": r["id"],
+        "message": r.get("message", "")[:160]}
+
 
 if args.mock:
     name = "results_mock.csv"
@@ -51,10 +48,24 @@ elif config.is_dev():
 else:
     name = "results.csv"
 out = Path(__file__).resolve().parent / name
-with open(out, "w", newline="") as f:
-    w = csv.DictWriter(f, fieldnames=list(rows[0]))
-    w.writeheader()
-    w.writerows(rows)
+
+
+def write(rows):
+    with open(out, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+
+
+rows = []
+for op in OPERATORS:
+    for rep in range(args.repeats):
+        client = AgnesClient(transport=MockTransport(), api_key="mock") if args.mock else AgnesClient()
+        r = pipeline.run(op, client=client)
+        rows.append(row_of(r, op, rep))
+        write(rows)  # written after every run, so a stopped benchmark keeps what it measured
+        print(f"{op} #{rep + 1}: {r['status']} speedup={rows[-1]['speedup_optune']} calls={r['metrics']['calls']} "
+              f"retries={r['metrics']['retries']} {r['metrics']['wall_s']}s", flush=True)
 print("wrote", out)
 passed = [r for r in rows if r["gate_pass"]]
 for p in (1.0, 1.5, 2.0):

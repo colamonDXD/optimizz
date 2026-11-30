@@ -20,7 +20,7 @@ def _history_notes(op, limit=3):
     if d.exists():
         for p in sorted(d.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)[:30]:
             try:
-                r = json.loads(p.read_text())
+                r = json.loads(p.read_text(encoding="utf-8"))
             except Exception:
                 continue
             if r.get("op") == op:
@@ -146,14 +146,14 @@ def _finish(rec, client, t0):
 def save(rec):
     d = Path(config.RUNS_DIR)
     d.mkdir(parents=True, exist_ok=True)
-    (d / f"{rec['id']}.json").write_text(json.dumps(rec, indent=2, default=str))
+    (d / f"{rec['id']}.json").write_text(json.dumps(rec, indent=2, default=str), encoding="utf-8")
 
 
 def load(run_id):
     p = Path(config.RUNS_DIR) / f"{run_id}.json"
     if not p.exists() or not run_id.isalnum():
         return None
-    return json.loads(p.read_text())
+    return json.loads(p.read_text(encoding="utf-8"))
 
 
 def list_runs():
@@ -161,7 +161,7 @@ def list_runs():
     out = []
     if d.exists():
         for p in sorted(d.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)[:50]:
-            r = json.loads(p.read_text())
+            r = json.loads(p.read_text(encoding="utf-8"))
             out.append({"id": r["id"], "op": r["op"], "status": r["status"], "decision": r.get("decision"),
                         "provider": r.get("provider", "agnes"), "model": r.get("model")})
     return out
@@ -185,7 +185,7 @@ def review(run_id, decision, note="", client=None):
     rec["status"] = "approved" if decision == "approve" else "rejected"
     save(rec)
     if decision == "approve":
-        (Path(config.RUNS_DIR) / f"{run_id}.md").write_text(report_md(rec))
+        (Path(config.RUNS_DIR) / f"{run_id}.md").write_text(report_md(rec), encoding="utf-8")
     return rec
 
 

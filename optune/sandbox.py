@@ -19,13 +19,13 @@ class SandboxError(Exception):
 def _run(code, arrays, mode, reps=15):
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)
-        (d / "cand.py").write_text(code)
+        (d / "cand.py").write_text(code, encoding="utf-8")
         np.savez(d / "in.npz", **arrays)
-        env = {"PATH": "/usr/bin:/bin", "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"}
+        env = {"PATH": "/usr/bin:/bin", "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "PYTHONIOENCODING": "utf-8"}
         try:
             p = subprocess.run([sys.executable, "-I", RUNNER, str(d / "cand.py"), str(d / "in.npz"),
                                 str(d / "out.npz"), mode, str(reps)],
-                               capture_output=True, text=True, timeout=TIME_LIMIT_S, env=env, cwd=str(d))
+                               capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=TIME_LIMIT_S, env=env, cwd=str(d))
         except subprocess.TimeoutExpired:
             raise SandboxError(f"timeout after {TIME_LIMIT_S}s")
         if p.returncode != 0:

@@ -8,6 +8,7 @@ from optune.screen import screen
 @pytest.fixture(autouse=True)
 def runs_dir(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "RUNS_DIR", tmp_path)
+    monkeypatch.setattr(config, "PROVIDER", "agnes")  # tests never inherit a dev provider from .env
 
 
 def client(**kw):
@@ -122,7 +123,7 @@ def test_provider_defaults_to_agnes(monkeypatch):
 
 
 @pytest.mark.parametrize("prov,url,model", [
-    ("groq", "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile"),
+    ("groq", "https://api.groq.com/openai/v1", "openai/gpt-oss-120b"),
     ("nvidia", "https://integrate.api.nvidia.com/v1", "meta/llama-3.3-70b-instruct")])
 def test_dev_provider_settings(monkeypatch, prov, url, model):
     monkeypatch.setattr(config, "PROVIDER", prov)
@@ -137,7 +138,7 @@ def test_dev_run_is_labelled_and_explainer_skipped(monkeypatch):
     c = AgnesClient(transport=MockTransport(), api_key="test", rpm=100000, backoff_base=0.001)
     r = pipeline.run("softmax", client=c)
     assert r["provider"] == "groq" and r["provenance"]["provider"] == "groq"
-    assert r["model"] == "llama-3.3-70b-versatile"
+    assert r["model"] == "openai/gpt-oss-120b"
     assert "NOT AGNES" in r["dev_warning"]
     saved = pipeline.load(r["id"])
     assert saved["provider"] == "groq" and "NOT AGNES" in saved["dev_warning"]
@@ -164,3 +165,31 @@ def test_server_shows_dev_banner_and_skips_explainer(monkeypatch):
     assert r["provider"] == "groq"
     ex = c.post(f"/api/runs/{r['id']}/explainer").json()
     assert ex["ok"] is False and "Agnes-only" in ex["message"]
+
+
+# ---- live-path robustness (found on the dev backend with a reasoning model) ---------------------
+class _EmptyRedTeam(MockTransport):
+    """Red Team reply is empty and cut off at max_tokens every time (reasoning model ran out of budget)."""
+    def post(self, url, headers, payload, timeout):
+        if "TASK:red_team" in payload["messages"][1]["content"]:
+            return 200, {}, {"choices": [{"message": {"content": ""}, "finish_reason": "length"}],
+                             "usage": {"prompt_tokens": 10, "completion_tokens": payload["max_tokens"]}}
+        return super().post(url, headers, payload, timeout)
+
+
+def test_empty_red_team_never_gives_a_zero_attack_pass():
+    c = AgnesClient(transport=_EmptyRedTeam(), api_key="t", rpm=100000, backoff_base=0.001)
+    r = pipeline.run("softmax", client=c)
+    g = r["attempts"][-1]["gate"]
+    assert g["counts"]["attack"][1] >= 5
+    assert all(a.get("source") == "fallback" for a in r["attempts"][-1]["red_team"])
+    assert any("fallback" in e for e in r["api_events"])
+    assert any("retrying once" in e for e in r["api_events"])
+
+
+def test_non_ascii_candidate_code_is_handled():
+    from optune import gate
+    from optune.operators import get_spec
+    spec = get_spec("softmax")
+    code = "import numpy as np\n# numerically‑stable softmax — µ\ndef f(x):\n    m = x.max(axis=-1, keepdims=True)\n    e = np.exp(x - m)\n    return e / e.sum(axis=-1, keepdims=True)\n"
+    assert gate.run_gate(spec, code, spec["code"], [{"kind": "huge"}])["passed"]
