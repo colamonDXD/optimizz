@@ -34,6 +34,7 @@ label{color:var(--soft);font-size:13px}.warn{color:var(--amber);font-size:12px}
 const $=id=>document.getElementById(id);
 fetch('/api/ops').then(r=>r.json()).then(d=>{d.operators.forEach(o=>{const e=document.createElement('option');e.textContent=o;$('op').appendChild(e)});
 if(d.dev_warning){$('devbanner').textContent=d.dev_warning;$('devbanner').style.display='block';}
+const rid=new URLSearchParams(location.search).get('run');if(rid&&/^[a-z0-9]+$/i.test(rid))fetch('/api/runs/'+rid).then(r=>r.ok?r.json():null).then(r=>{if(r){if(r.op!=='custom')$('op').value=r.op;render(r)}});
 $('mode').textContent=(d.mock?'[MOCK AGENT: offline rehearsal, not real Agnes] ':'')+'model: '+d.model+(d.key_configured?'':' | no key configured')});
 const cf=c=>Array.isArray(c)?c.join('/'):'-';
 const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));

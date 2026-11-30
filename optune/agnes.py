@@ -13,6 +13,9 @@ from . import config
 PRICE_IN_PER_M = 0.05   # USD per 1M input tokens (agnes-3.0-flash list price, check live pricing page)
 PRICE_OUT_PER_M = 0.15  # USD per 1M output tokens
 RETRYABLE = {429, 500, 502, 503, 504, 520}
+# Used only when the Red Team reply is empty or unparseable (kinds match gate.ATTACK_KINDS).
+FALLBACK_ATTACKS = ["huge", "negative_large", "nan_row", "constant", "single_row", "wide"]
+EXTRA_KINDS = {"zeros", "tiny", "inf_row", "single_col", "tall"}
 
 
 class AgnesError(Exception):
@@ -100,14 +103,22 @@ class AgnesClient:
     def chat(self, system, user, temperature=0.2, max_tokens=2500):
         payload = {"model": self.model, "temperature": temperature, "max_tokens": max_tokens,
                    "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
-        body = self._post("/chat/completions", payload)
-        try:
-            text = body["choices"][0]["message"]["content"]
-        except (KeyError, IndexError, TypeError):
-            raise AgnesError("bad_response", "Unexpected response shape from Agnes")
-        u = body.get("usage") or {}
-        self.stats["in_tokens"] += int(u.get("prompt_tokens", 0))
-        self.stats["out_tokens"] += int(u.get("completion_tokens", 0))
+        for budget_try in range(2):
+            body = self._post("/chat/completions", payload)
+            try:
+                choice = body["choices"][0]
+                text = choice["message"].get("content") or ""
+            except (KeyError, IndexError, TypeError, AttributeError):
+                raise AgnesError("bad_response", "Unexpected response shape from the chat API")
+            u = body.get("usage") or {}
+            self.stats["in_tokens"] += int(u.get("prompt_tokens", 0))
+            self.stats["out_tokens"] += int(u.get("completion_tokens", 0))
+            # Reasoning models can spend the whole max_tokens budget before writing any answer.
+            if text.strip() or choice.get("finish_reason") != "length" or budget_try == 1:
+                break
+            self.events.append(f"empty reply cut off at max_tokens={payload['max_tokens']}; "
+                               f"retrying once with {payload['max_tokens'] * 3}")
+            payload = {**payload, "max_tokens": payload["max_tokens"] * 3}
         return text
 
     # ---- product functions that call Agnes -------------------------------------------------
@@ -128,11 +139,18 @@ class AgnesClient:
                   '"single_row","single_col","wide","tall"], "why": short string}.')
         user = f"TASK:red_team\nORIGINAL:\n{original_code}\nCANDIDATE:\n{candidate_code}\n"
         try:
-            return extract_json_list(self.chat(system, user, temperature=0.4, max_tokens=600))
+            attacks = extract_json_list(self.chat(system, user, temperature=0.4, max_tokens=1500))
         except AgnesError:
             raise
         except Exception:
-            return []
+            attacks = []
+        attacks = [a for a in attacks if a.get("kind") in FALLBACK_ATTACKS or a.get("kind") in EXTRA_KINDS]
+        if not attacks:
+            # Never let the gate pass with zero attack inputs because the model's reply was unusable.
+            self.events.append("Red Team returned no usable attacks; ran the fixed fallback attack set instead")
+            attacks = [{"kind": k, "why": "fallback: red team reply unusable", "source": "fallback"}
+                       for k in FALLBACK_ATTACKS]
+        return attacks
 
     def explainer_image(self, prompt):
         """Optional modality. Returns bytes of a PNG, or None. Generated art is never evidence. Agnes only."""

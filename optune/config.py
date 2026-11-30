@@ -5,7 +5,7 @@ from pathlib import Path
 def _load_dotenv():
     p = Path(__file__).resolve().parent.parent / ".env"
     if p.exists():
-        for line in p.read_text().splitlines():
+        for line in p.read_text(encoding="utf-8").splitlines():
             line = line.strip()
             if line and not line.startswith("#") and "=" in line:
                 k, v = line.split("=", 1)
@@ -22,7 +22,7 @@ AGNES_IMAGE_MODEL = os.environ.get("AGNES_IMAGE_MODEL", "agnes-image-2.5-flash")
 # Provider switch. "agnes" is the product and the default. "groq" / "nvidia" are TEMPORARY DEV BACKENDS
 # (OpenAI-compatible) used only to exercise the live path before an Agnes key exists. Their numbers are never results.
 DEV_PROVIDERS = {
-    "groq": ("https://api.groq.com/openai/v1", "llama-3.3-70b-versatile"),
+    "groq": ("https://api.groq.com/openai/v1", "openai/gpt-oss-120b"),
     "nvidia": ("https://integrate.api.nvidia.com/v1", "meta/llama-3.3-70b-instruct"),
 }
 PROVIDER = os.environ.get("OPTUNE_PROVIDER", "agnes").strip().lower() or "agnes"
