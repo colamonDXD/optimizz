@@ -59,7 +59,7 @@ print("wrote", out)
 passed = [r for r in rows if r["gate_pass"]]
 for p in (1.0, 1.5, 2.0):
     fast = [r for r in passed if r["speedup_optune"] != "" and r["speedup_optune"] > p]
-    print(f"fast_{p}: {len(fast)}/{len(rows)} operators correct AND faster than {p}x")
+    print(f"fast_{p}: {len(fast)}/{len(rows)} runs ({len(OPERATORS)} operators x {args.repeats} repeats) correct AND faster than {p}x")
 if config.is_dev() and not args.mock:
     print("WARNING:", config.dev_warning(), "- these numbers must not be reported.")
 if args.mock:
