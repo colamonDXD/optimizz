@@ -5,7 +5,7 @@
 
 **Team Obsidian** · BMS College of Engineering, Bengaluru · CODERED'26 · Track 3 (Agnes AI) · Idea 02, Operator Optimisation
 
-### ▶ [Watch the demo video](https://github.com/colamonDXD/optimizz/raw/refs/heads/main/OpTune-Demo.mp4) · 📊 [Pitch deck](https://github.com/colamonDXD/optimizz/raw/refs/heads/main/OpTune-CODERED26-GitHub.pptx) · 🧒 [Explained from zero (26 slides)](https://github.com/colamonDXD/optimizz/raw/refs/heads/main/docs/OpTune_Explained.pptx) · 📦 [Source ZIP](https://github.com/colamonDXD/optimizz/raw/refs/heads/main/OpTune-Round2.zip)
+### ▶ [Watch the demo video](https://github.com/colamonDXD/optimizz/raw/refs/heads/main/OpTune-Demo.mp4) · 📊 [Pitch deck](https://github.com/colamonDXD/optimizz/raw/refs/heads/main/OpTune-CODERED26-GitHub.pptx) · 🧒 [Explained from zero (26 slides)](https://github.com/colamonDXD/optimizz/raw/main/docs/OpTune_Explained.pptx) · 📦 [Source ZIP](https://github.com/colamonDXD/optimizz/raw/refs/heads/main/OpTune-Round2.zip)
 
 ![OpTune home page: a floating processor over a pastel valley, with the words Faster code, Prove it](docs/screenshots/01-home.jpg)
 
