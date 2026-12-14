@@ -146,7 +146,7 @@ Every call is logged with tokens, latency, retries and cost. The API key stays o
 3. **Round 2 rebuild:** 13 operators, a stricter gate, the sandbox, fair timing with a control run, human approval, reports and benchmarks.
 4. **Made it understandable:** the card rail, the failure inspector, side-by-side comparison and the processor home page.
 
-**Stack:** Python, FastAPI, NumPy, SciPy, SQLite, server-sent events, and plain HTML, CSS and JavaScript with no build step. AI coding assistants (Claude and Codex) helped write the code and documentation.
+**Stack:** Python, FastAPI, NumPy, SciPy, SQLite, server-sent events, and plain HTML, CSS and JavaScript with no build step. AI coding assistants helped write the code and documentation.
 
 ```
 server/   FastAPI app, pipeline, gate, sandbox worker, Agnes client, operators
@@ -157,15 +157,53 @@ docs/     screenshots and the beginner explainer deck
 round1/   the earlier prototype
 ```
 
-## Run it yourself
+## Installation guide
 
-Python 3.10 or newer. No GPU, Docker or Node.
+**You need** [Python 3.10 or newer](https://www.python.org/downloads/) (on Windows, tick "Add Python to PATH") and internet for the first run. No GPU, Docker or Node.
 
-- **Windows:** double-click `RUN_OPTUNE.bat`
-- **macOS / Linux:** `sh run_optune.sh`
-- Open http://localhost:8000. The first start installs dependencies.
+### Windows
 
-**Offline replay** needs no key. For **live** proposals, copy `.env.example` to `.env` and set `AGNES_API_KEY`. On Windows keep the folder path short, for example `D:\OpTune`.
+1. Click the green **Code** button above, then **Download ZIP**.
+2. Extract it to a short folder such as `C:\OpTune`.
+3. Double-click **`RUN_OPTUNE.bat`**. The first run takes a few minutes to install.
+4. Open **http://127.0.0.1:8000** (the browser opens by itself). Keep the black window open while you use it.
+
+Or with Git:
+
+```powershell
+git clone https://github.com/colamonDXD/optimizz.git C:\OpTune
+cd C:\OpTune
+.\RUN_OPTUNE.bat
+```
+
+### macOS or Linux
+
+```sh
+git clone https://github.com/colamonDXD/optimizz.git
+cd optimizz
+sh run_optune.sh
+```
+
+Then open http://127.0.0.1:8000.
+
+### Turn on live AI (optional)
+
+Without a key, OpTune runs in **offline replay**: rewrites are pre-written, but every test and timing is real. For live Agnes rewrites:
+
+1. Open `.env` in the folder (created on the first run).
+2. Put your key after `AGNES_API_KEY=` and save.
+3. Restart OpTune. The top-right corner should say **Live**.
+
+Never upload `.env` or share your key.
+
+### Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| "Please install Python" | Install Python, then run the file again |
+| Port 8000 already in use | Close the other OpTune window |
+| SciPy or DLL error | Move the folder to a shorter path |
+| Says offline although you added a key | Check `.env`, then restart |
 
 ## Honest limits
 
