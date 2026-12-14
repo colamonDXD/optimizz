@@ -178,8 +178,8 @@ Python 3.10 or newer. No GPU, Docker or Node.
 
 Speedup charts across input sizes, easier custom-function input, and a pilot with students in a machine-learning lab.
 
-## Team Obsidian
+## Built by
 
-**Prateek TH** (team lead) · **Sanketh H S** · **Shreyas Chavan** · **Puneet**
+**Prateek TH**
 
 MIT licence.
