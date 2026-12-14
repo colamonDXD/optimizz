@@ -27,6 +27,15 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' 
        "font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'")
 
 
+PUBLIC_OFF = "Turned off in the public demo. Run OpTune on your own computer to use this."
+
+
+def _public_allows(method, path):
+    """Allow-list: anything new that writes is blocked until it is added here."""
+    return method == "POST" and (path in ("/api/runs", "/api/diagnose")
+                                 or (path.startswith("/api/runs/") and path.endswith("/review")))
+
+
 @app.middleware("http")
 async def guard(request: Request, call_next):
     cl = request.headers.get("content-length")
@@ -37,6 +46,8 @@ async def guard(request: Request, call_next):
         host = request.headers.get("host", "")
         if origin and origin.split("://", 1)[-1] != host:
             return JSONResponse({"detail": "cross-origin request blocked"}, status_code=403)
+        if config.PUBLIC and not _public_allows(request.method, request.url.path):
+            return JSONResponse({"detail": PUBLIC_OFF}, status_code=403)
     resp = await call_next(request)
     resp.headers["X-Content-Type-Options"] = "nosniff"
     resp.headers["X-Frame-Options"] = "DENY"
@@ -123,6 +134,11 @@ def _summary(d):
 
 @app.post("/api/runs")
 def create_run(body: RunIn):
+    if config.PUBLIC:
+        if body.custom_code is not None:
+            raise HTTPException(403, PUBLIC_OFF)
+        if pipeline.queue_size() >= 5:
+            raise HTTPException(429, "the demo is busy; try again in a minute")
     if not body.custom_code and body.operator_id not in REGISTRY:
         raise HTTPException(400, "unknown operator")
     try:
@@ -197,7 +213,7 @@ class ReviewIn(BaseModel):
 @app.post("/api/runs/{run_id}/review")
 def review(run_id: str, body: ReviewIn):
     try:
-        return pipeline.public(pipeline.review(run_id, body.decision, body.note))
+        return pipeline.public(pipeline.review(run_id, body.decision, "" if config.PUBLIC else body.note))
     except KeyError:
         raise HTTPException(404, "run not found")
     except ValueError as e:

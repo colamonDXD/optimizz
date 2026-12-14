@@ -23,7 +23,15 @@ MAX_TOKENS = int(os.environ.get("AGNES_MAX_TOKENS", "3000"))
 _state = {"mode": os.environ.get("OPTUNE_MODE", "live").lower()}
 
 
+# Hosted demo: offline replay only, and visitors cannot submit code (the sandbox is not a security boundary).
+PUBLIC = os.environ.get("OPTUNE_PUBLIC") == "1"
+if PUBLIC:
+    _state["mode"] = "mock"
+
+
 def api_key():
+    if PUBLIC:
+        return ""
     return os.environ.get("AGNES_API_KEY", "").strip()
 
 
