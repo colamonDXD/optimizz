@@ -58,71 +58,23 @@ The AI **never writes its own tests, never sees the hidden shapes and never grad
 
 ---
 
-## The full tour
+## See it in action
 
-All screenshots are from the running app in **offline replay** mode (saved proposals; every check and timing runs for real on the laptop).
+**13 real functions hang on a rail.** Hover a tag and it turns to face you.
 
-### 1. The home page
+![Operator tags hanging on a rail, one turned to face the viewer](docs/screenshots/03-card-rail.jpg)
 
-A processor you can drag and rotate. Pull its layers apart to walk through **Rewrite → Test → Approve**.
+**Open one:** what it is on the front, the original slow code on the back. That code is the answer key every rewrite must match.
 
-![Processor layers opened, with the Rewrite step selected](docs/screenshots/02-layers.jpg)
-
-### 2. The card rail: 13 functions hanging like a wardrobe
-
-Every tag is a real operator from machine learning or science. Hover and it turns to face you.
-
-![Thirteen operator tags hanging on a rail, one turned to face the viewer](docs/screenshots/03-card-rail.jpg)
-
-Click a tag to see what it is, where it is used and how hard it will be tested.
-
-![Log-softmax card: description, where it is used, the number of checks and the best speedup](docs/screenshots/04-card-front.jpg)
-
-**Flip it over** and you get the original slow code. It is the answer key every rewrite must match, and the speed to beat.
-
-![The back of a card showing the original Python code](docs/screenshots/05-card-code.jpg)
-
-### 3. Studio: watch a rewrite get attacked
-
-Each square is one test. Green passed, red broke it. **V** visible shapes, **H** hidden shapes, **A** attacks, **T** the data used for timing. Here attempt 1 is rejected by the *Huge* and *Large offset* attacks, and the winner runs **81.7× faster** with a control reading of 1.01.
-
-![Run view with a rejected first attempt, passing later attempts and the measured speed](docs/screenshots/06-run.jpg)
-
-### 4. Failure inspector: see exactly what broke
-
-Click a red square. It plots the input, and shows the expected value next to what the rewrite returned.
-
-![Failure inspector for the Huge input, showing the rewrite returned NaN](docs/screenshots/07-inspector.jpg)
-
-### 5. Code comparison
-
-The original and the winner, side by side.
-
-![Side-by-side code comparison with removed and added lines highlighted](docs/screenshots/08-compare.jpg)
-
-### 6. Verify: bring your own rewrites, no AI needed
-
-Paste an original and up to three rewrites from anywhere. The same checks run on all of them.
-
-![Verify page with check results for pasted rewrites](docs/screenshots/09-verify.jpg)
-
-### 7. Benchmarks: all 13 at once
-
-![Benchmark page showing 13 of 13 operators passing with their speedups](docs/screenshots/10-benchmarks.jpg)
-
-### 8. Runs, Method, Studio and Diagnose
-
-| Every run is kept, with a report | The rules, written down |
+| Front | Back |
 |---|---|
-| ![Run history table](docs/screenshots/11-runs.jpg) | ![Method page](docs/screenshots/12-method.jpg) |
-| **Pick an operator in Studio** | **Diagnose a slow video or incomplete PDF** |
-| ![Studio operator picker](docs/screenshots/14-studio.jpg) | ![Diagnose page](docs/screenshots/13-diagnose.jpg) |
+| ![Log-softmax card with its description and checks](docs/screenshots/04-card-front.jpg) | ![The back of a card showing the original Python code](docs/screenshots/05-card-code.jpg) |
 
-Diagnose uses local rules to suggest what to check. It cannot open your app or files.
+**Then the AI gets tested.** Here its first rewrite is caught by two hostile inputs (red), and a later one wins at 81.7× faster.
 
-### 9. Works on a phone
+![Run view with a rejected first attempt and the measured speed of the winner](docs/screenshots/06-run.jpg)
 
-<img src="docs/screenshots/15-mobile.jpg" width="300" alt="OpTune on a phone-sized screen">
+<sub>Screenshots are from offline replay: saved proposals, with every check and timing run live. The app also has a failure inspector, side-by-side code comparison, Verify, Benchmarks and run history. <a href="docs/screenshots">More screenshots</a>.</sub>
 
 ---
 
